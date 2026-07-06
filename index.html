@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taller de Sistemas Operativos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0A1220;
+    --panel:#111C2E;
+    --panel2:#182940;
+    --line:#2A4060;
+    --cyan:#4DD8E8;
+    --blue:#4F8EF7;
+    --orange:#F0A030;
+    --gray:#B8C4D9;
+    --green:#3FBF7F;
+    --green2:#2A9C63;
+    --red:#E4584F;
+    --cream:#EAF2FA;
+    --muted:#7C93B3;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 1px 1px, rgba(124,147,179,0.16) 1px, transparent 1px) 0 0/26px 26px,
+      linear-gradient(180deg,#0A1220 0%, #070D17 100%);
+    color:var(--cream);
+    font-family:'Manrope', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk', sans-serif;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+  a{color:inherit;}
+
+  .topbar{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:14px; padding:12px 20px;
+    background:rgba(10,18,32,0.9);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.3px;}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--cyan); box-shadow:0 0 10px var(--cyan); animation:pulse 1.8s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  .rail{display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
+  .port{
+    width:26px;height:22px; border:2px solid var(--line); border-radius:4px 4px 2px 2px;
+    position:relative; background:var(--panel);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono'; font-size:10px; color:var(--muted);
+    transition:.3s; cursor:pointer;
+  }
+  .port::before{content:""; position:absolute; top:-4px; left:6px; width:4px; height:4px; background:var(--line); transition:.3s;}
+  .port.done{border-color:var(--green); color:var(--green); box-shadow:0 0 10px rgba(63,191,127,.5);}
+  .port.done::before{background:var(--green); box-shadow:0 0 6px var(--green);}
+  .port.now{border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 10px rgba(77,216,232,.5);}
+
+  .score-chip{
+    display:flex; align-items:center; gap:8px;
+    background:var(--panel); border:1px solid var(--line); padding:6px 12px; border-radius:999px;
+    font-family:'JetBrains Mono'; font-size:13px; flex-shrink:0;
+  }
+  #avatarMini{font-size:20px;}
+
+  main{max-width:980px; margin:0 auto; padding:28px 18px 90px;}
+  .scene{display:none; animation:fadeUp .5s ease;}
+  .scene.active{display:block;}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);}}
+
+  .eyebrow{
+    font-family:'JetBrains Mono'; font-size:12px; letter-spacing:2px; text-transform:uppercase;
+    color:var(--cyan); margin-bottom:8px; display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow::before{content:"▍"; color:var(--green);}
+  h1.title{font-size:clamp(24px,4vw,36px); margin:0 0 6px; line-height:1.15;}
+  p.lead{color:var(--muted); font-size:16px; max-width:680px; margin:0 0 22px;}
+
+  .card{
+    background:linear-gradient(180deg, var(--panel2), var(--panel));
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px; margin-bottom:16px;
+  }
+
+  .toggle-group{display:flex; gap:10px; margin-bottom:20px;}
+  .toggle-btn{
+    flex:1; padding:14px; border-radius:14px; border:1px solid var(--line);
+    background:var(--panel); color:var(--cream); font-family:'Space Grotesk'; font-weight:600;
+    cursor:pointer; font-size:15px; transition:.2s;
+  }
+  .toggle-btn.sel{background:linear-gradient(135deg, rgba(77,216,232,.18), rgba(63,191,127,.14)); border-color:var(--cyan); box-shadow:0 0 0 1px var(--cyan) inset;}
+
+  .avatar-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:12px; margin-bottom:22px;}
+  .avatar-opt{
+    aspect-ratio:1; border-radius:16px; border:2px solid var(--line); background:var(--panel);
+    display:flex; align-items:center; justify-content:center; font-size:34px; cursor:pointer; transition:.15s;
+  }
+  .avatar-opt:hover{transform:translateY(-3px); border-color:var(--blue);}
+  .avatar-opt.sel{border-color:var(--green); background:rgba(63,191,127,.14); box-shadow:0 0 14px rgba(63,191,127,.35);}
+
+  input[type=text], input[type=password]{
+    width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+    background:var(--ink); color:var(--cream); font-family:'Manrope'; font-size:15px;
+  }
+  label.field-label{font-family:'JetBrains Mono'; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:8px;}
+
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:13px 22px; border-radius:12px; border:none; cursor:pointer;
+    font-family:'Space Grotesk'; font-weight:600; font-size:15px;
+    background:var(--cyan); color:#062412;
+    transition:.15s; box-shadow:0 4px 0 #2FA8B8;
+  }
+  .btn:active{transform:translateY(3px); box-shadow:0 1px 0 #2FA8B8;}
+  .btn.secondary{background:transparent; color:var(--cream); border:1px solid var(--line); box-shadow:none;}
+  .btn.secondary:active{transform:translateY(1px);}
+  .btn.small{padding:9px 16px; font-size:13.5px;}
+  .btn:disabled{opacity:.35; cursor:not-allowed; box-shadow:none;}
+  .btn-row{display:flex; justify-content:space-between; align-items:center; margin-top:18px; gap:10px; flex-wrap:wrap;}
+
+  .q-progress{font-family:'JetBrains Mono'; font-size:12px; color:var(--muted); margin-bottom:10px;}
+  .q-text{font-size:17px; font-weight:700; margin-bottom:16px; font-family:'Space Grotesk';}
+  .options{display:grid; gap:10px;}
+  .opt{
+    text-align:left; padding:14px 16px; border-radius:12px; border:1px solid var(--line);
+    background:var(--panel); color:var(--cream); cursor:pointer; font-size:14.5px; font-family:'Manrope';
+    transition:.15s; display:flex; align-items:center; gap:10px; line-height:1.4;
+  }
+  .opt:hover{border-color:var(--blue);}
+  .opt.correct{border-color:var(--green); background:rgba(63,191,127,.14);}
+  .opt.wrong{border-color:var(--red); background:rgba(228,88,79,.14);}
+  .opt.disabled{pointer-events:none;}
+  .feedback{margin-top:14px; padding:14px 16px; border-radius:12px; font-size:14.5px; display:none;}
+  .feedback.ok{display:block; background:rgba(63,191,127,.12); border:1px solid var(--green);}
+  .feedback.bad{display:block; background:rgba(228,88,79,.12); border:1px solid var(--red);}
+
+  /* ===== Etiquetas de tipo de contenido ===== */
+  .tag-notebook, .tag-interactive{
+    display:inline-flex; align-items:center; gap:8px; font-family:'JetBrains Mono'; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:1px; padding:6px 12px; border-radius:999px; margin-bottom:14px; font-weight:600;
+  }
+  .tag-notebook{background:rgba(240,160,48,.14); border:1px solid var(--orange); color:var(--orange);}
+  .tag-interactive{background:rgba(63,191,127,.14); border:1px solid var(--green); color:var(--green);}
+
+  /* ===== Tablas de requisitos ===== */
+  .req-table{width:100%; border-collapse:collapse; font-size:13.5px; margin-top:6px;}
+  .req-table th, .req-table td{border:1px solid var(--line); padding:9px 12px; text-align:left;}
+  .req-table th{background:var(--ink); color:var(--muted); font-family:'JetBrains Mono'; font-size:11.5px; text-transform:uppercase;}
+  .req-table td.label{color:var(--muted); font-family:'JetBrains Mono'; font-size:12px; white-space:nowrap;}
+  .os-h{font-family:'Space Grotesk'; font-weight:700; font-size:15px; margin:18px 0 6px; display:flex; align-items:center; gap:8px;}
+  .os-dot{width:10px; height:10px; border-radius:50%; display:inline-block;}
+
+  /* ===== Orden (pasos de instalación) ===== */
+  .order-list{list-style:none; margin:0 0 16px; padding:0; display:flex; flex-direction:column; gap:8px;}
+  .order-item{display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px;}
+  .order-item .txt{flex:1;}
+  .order-item .arrows{display:flex; gap:4px;}
+  .order-item button{width:28px; height:28px; border-radius:6px; border:1px solid var(--line); background:var(--ink); color:var(--cream); cursor:pointer; font-size:13px;}
+  .order-item button:disabled{opacity:.25; cursor:not-allowed;}
+
+  /* ===== Checklist multi-select ===== */
+  .check-item{display:flex; align-items:flex-start; gap:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:8px; cursor:pointer;}
+  .check-item input{margin-top:3px; width:18px; height:18px; flex-shrink:0;}
+  .check-item.correct{border-color:var(--green); background:rgba(63,191,127,.1);}
+  .check-item.wrong{border-color:var(--red); background:rgba(228,88,79,.1);}
+
+  /* ===== Simulador de instalación ===== */
+  .installer{background:#EAF0F7; color:#1a2434; border-radius:10px; overflow:hidden; box-shadow:0 16px 50px rgba(0,0,0,.55); max-width:640px; margin:0 auto;}
+  .installer-top{background:#1a2434; color:#EAF0F7; padding:10px 18px; font-family:'JetBrains Mono'; font-size:12px; display:flex; justify-content:space-between;}
+  .installer-body{padding:30px 34px; min-height:280px;}
+  .installer-body h3{margin-top:0; font-family:'Space Grotesk';}
+  .installer-footer{padding:14px 18px; border-top:1px solid #cdd6e2; display:flex; justify-content:space-between; align-items:center; background:#F4F7FB;}
+  .installer-opt{padding:12px 14px; border:1px solid #cdd6e2; border-radius:8px; margin-bottom:8px; cursor:pointer; background:#fff; transition:.15s;}
+  .installer-opt:hover{border-color:#4F8EF7;}
+  .installer-opt.sel{border-color:#4F8EF7; background:#EAF1FE;}
+  .installer-opt.danger{border-color:#e0b0ac;}
+  .progressbar{width:100%; height:14px; background:#dbe3ee; border-radius:8px; overflow:hidden; margin:18px 0;}
+  .progressbar-fill{height:100%; width:0%; background:linear-gradient(90deg,#4F8EF7,#4DD8E8); transition:width .3s linear;}
+  .installer-feedback{margin-top:12px; padding:10px 14px; border-radius:8px; font-size:13.5px;}
+  .installer-feedback.bad{background:#fbe4e2; color:#8a2f27; border:1px solid #e0b0ac;}
+  .installer-feedback.ok{background:#e1f5ea; color:#1f6b45; border:1px solid #9bd8b6;}
+  .installer input[type=text], .installer input[type=password]{background:#fff; border:1px solid #cdd6e2; color:#1a2434; margin-bottom:10px;}
+
+  .badge{
+    display:inline-flex; align-items:center; gap:10px; padding:14px 20px; border-radius:14px;
+    background:linear-gradient(135deg, rgba(77,216,232,.2), rgba(63,191,127,.15));
+    border:1px solid var(--cyan); font-family:'Space Grotesk'; font-weight:700; font-size:18px;
+  }
+  .confetti{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:60;}
+  .confetti span{position:absolute; top:-20px; width:8px; height:14px; opacity:.9; animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(360deg); opacity:0;}}
+
+  .lock-note{color:var(--muted); font-size:14px; text-align:center; margin-top:30px;}
+  ::selection{background:var(--cyan); color:#12100C;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span> TALLER DE SISTEMAS OPERATIVOS</div>
+  <div class="rail" id="rail"></div>
+  <div class="score-chip"><span id="avatarMini">🙂</span><span class="mono" id="scoreLabel">0 pts</span></div>
+</div>
+
+<main>
+
+  <!-- SCENE 0: AVATAR -->
+  <section class="scene active" id="scene-0">
+    <div class="eyebrow">Estación 0 · Identifícate</div>
+    <h1 class="title">Bienvenido al Taller de Sistemas Operativos</h1>
+    <p class="lead">Ya sabes qué es un sistema operativo. Ahora vamos a profundizar: características reales, requisitos de hardware, y vas a practicar el proceso de instalación paso a paso antes de hacerlo con equipos físicos en clase.</p>
+
+    <div class="card">
+      <p style="color:var(--muted); font-size:14px; margin-top:0;">📓 = contenido que debes copiar en tu cuaderno &nbsp;·&nbsp; 🖱️ = ejercicio interactivo, solo se practica aquí</p>
+      <label class="field-label">Paso 1 · Elige tu avatar</label>
+      <div class="toggle-group">
+        <button class="toggle-btn sel" id="btnHumano" onclick="setAvatarType('humano')">🧑 Personaje</button>
+        <button class="toggle-btn" id="btnAnimal" onclick="setAvatarType('animal')">🦊 Animal</button>
+      </div>
+      <div class="avatar-grid" id="avatarGrid"></div>
+
+      <label class="field-label">Paso 2 · ¿Cómo te llamamos?</label>
+      <input type="text" id="nameInput" placeholder="Tu nombre o apodo de técnico" maxlength="20">
+
+      <div class="btn-row">
+        <span id="avatarWarn" style="color:var(--muted); font-size:14px;"></span>
+        <button class="btn" onclick="finishAvatar()">Comenzar el taller →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 1: FUNCIONES DE UN SO -->
+  <section class="scene" id="scene-1">
+    <div class="eyebrow">Nivel 1 · Repaso a fondo</div>
+    <h1 class="title">¿Qué hace realmente un sistema operativo?</h1>
+    <p class="lead">Ya sabes la definición general. Ahora vamos más a fondo: estas son las funciones concretas que cumple todo sistema operativo, sin importar la marca.</p>
+
+    <div class="card">
+      <div class="tag-notebook">📓 Para el cuaderno</div>
+      <ul style="color:var(--cream); line-height:1.9; font-size:14.5px; padding-left:20px;">
+        <li><b>Gestión de procesos:</b> decide qué programa usa el procesador y en qué momento.</li>
+        <li><b>Gestión de memoria:</b> asigna espacio en la RAM a cada programa abierto y lo libera cuando ya no se usa.</li>
+        <li><b>Gestión de archivos:</b> organiza cómo se guardan, leen y protegen los archivos en el almacenamiento.</li>
+        <li><b>Gestión de periféricos (entrada/salida):</b> controla el mouse, teclado, impresora, USB, etc., a través de controladores (drivers).</li>
+        <li><b>Interfaz con el usuario:</b> permite interactuar con el equipo, ya sea por línea de comandos (CLI) o interfaz gráfica (GUI).</li>
+        <li><b>Seguridad y control de acceso:</b> gestiona usuarios, permisos y contraseñas.</li>
+      </ul>
+      <p style="color:var(--muted); font-size:14px; margin-bottom:0;"><b style="color:var(--cream);">Dato extra:</b> el <b>núcleo (kernel)</b> es la parte más importante del sistema operativo: es el "puente" que traduce lo que pides (abrir un programa, guardar un archivo) en instrucciones que el hardware puede ejecutar.</p>
+    </div>
+
+    <div class="card" id="funcionesQuiz"></div>
+  </section>
+
+  <!-- SCENE 2: FAMILIAS DE SISTEMAS OPERATIVOS -->
+  <section class="scene" id="scene-2">
+    <div class="eyebrow">Nivel 2 · Familias de sistemas operativos</div>
+    <h1 class="title">Windows, Linux, macOS y móviles</h1>
+    <p class="lead">Cada familia tiene una filosofía distinta. Esto es justo lo que necesitas saber antes de instalar un sistema real.</p>
+
+    <div class="card">
+      <div class="tag-notebook">📓 Para el cuaderno</div>
+      <div class="os-h"><span class="os-dot" style="background:var(--blue);"></span>Windows (Microsoft)</div>
+      <p style="color:var(--muted); font-size:14px; margin:0 0 10px;">Privativo (de pago, con licencia). El más usado en computadoras de escritorio. Gran compatibilidad con programas y controladores de hardware. Interfaz gráfica pensada para ser intuitiva.</p>
+      <div class="os-h"><span class="os-dot" style="background:var(--orange);"></span>Linux (varias distribuciones o "distros")</div>
+      <p style="color:var(--muted); font-size:14px; margin:0 0 10px;">De código abierto y generalmente gratuito. Existen muchas distribuciones: Ubuntu, Debian, Fedora, Linux Mint, entre otras. Muy personalizable, usado mucho en servidores y programación. Requiere un poco más de curiosidad para aprenderlo, pero hoy en día es bastante accesible.</p>
+      <div class="os-h"><span class="os-dot" style="background:var(--gray);"></span>macOS (Apple)</div>
+      <p style="color:var(--muted); font-size:14px; margin:0 0 10px;">Privativo y solo funciona en computadoras de Apple (Mac). Muy integrado con el resto de dispositivos Apple (iPhone, iPad). Popular en diseño gráfico, edición de video y desarrollo de apps para iOS.</p>
+      <div class="os-h"><span class="os-dot" style="background:var(--green);"></span>Sistemas móviles</div>
+      <p style="color:var(--muted); font-size:14px; margin:0;"><b style="color:var(--cream);">Android</b> (Google) está basado en el núcleo de Linux y es de código abierto; lo usan muchas marcas de celulares. <b style="color:var(--cream);">iOS</b> (Apple) es privativo y solo corre en iPhone.</p>
+    </div>
+
+    <div class="card" id="familiasQuiz"></div>
+  </section>
+
+  <!-- SCENE 3: REQUISITOS -->
+  <section class="scene" id="scene-3">
+    <div class="eyebrow">Nivel 3 · Requisitos de hardware</div>
+    <h1 class="title">Requisitos mínimos y recomendados</h1>
+    <p class="lead">Esto es justo lo que vas a revisar antes de instalar un sistema en una computadora real: ¿el hardware alcanza?</p>
+
+    <div class="card">
+      <div class="tag-notebook">📓 Para el cuaderno</div>
+
+      <div class="os-h"><span class="os-dot" style="background:var(--blue);"></span>Windows 11</div>
+      <table class="req-table">
+        <tr><th>Componente</th><th>Mínimo (oficial)</th><th>Recomendado (buen uso)</th></tr>
+        <tr><td class="label">Procesador</td><td>1 GHz, 2 núcleos, 64 bits (de una lista de CPU compatibles)</td><td>4 núcleos, generación reciente (ej. Intel i3 8va gen. o superior)</td></tr>
+        <tr><td class="label">RAM</td><td>4 GB</td><td>8 GB o más</td></tr>
+        <tr><td class="label">Almacenamiento</td><td>64 GB libres</td><td>SSD de 128 GB o más</td></tr>
+        <tr><td class="label">Otros</td><td>UEFI + Arranque seguro, TPM 2.0, gráficos DirectX 12</td><td>—</td></tr>
+      </table>
+
+      <div class="os-h"><span class="os-dot" style="background:#7FA8FF;"></span>Windows 10</div>
+      <table class="req-table">
+        <tr><th>Componente</th><th>Mínimo (oficial)</th><th>Recomendado (buen uso)</th></tr>
+        <tr><td class="label">Procesador</td><td>1 GHz (1 núcleo)</td><td>Doble núcleo, 2 GHz</td></tr>
+        <tr><td class="label">RAM</td><td>2 GB (versión de 64 bits)</td><td>4 GB o más</td></tr>
+        <tr><td class="label">Almacenamiento</td><td>32 GB libres</td><td>50 GB o más</td></tr>
+        <tr><td class="label">Otros</td><td>DirectX 9, pantalla 800×600</td><td>DirectX 10, pantalla 1920×1080</td></tr>
+      </table>
+
+      <div class="os-h"><span class="os-dot" style="background:var(--orange);"></span>Ubuntu Linux (versión LTS más reciente)</div>
+      <table class="req-table">
+        <tr><th>Componente</th><th>Mínimo (oficial)</th><th>Recomendado (buen uso)</th></tr>
+        <tr><td class="label">Procesador</td><td>Doble núcleo, 2 GHz, 64 bits</td><td>Igual, con más caché/mejor rendimiento</td></tr>
+        <tr><td class="label">RAM</td><td>4 GB</td><td>8 GB o más</td></tr>
+        <tr><td class="label">Almacenamiento</td><td>25 GB libres (8.6 GB en instalación mínima)</td><td>SSD, 50 GB o más</td></tr>
+        <tr><td class="label">Otros</td><td>Puerto USB para el medio de instalación</td><td>—</td></tr>
+      </table>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:0;">Nota: Linux en general es más flexible que Windows — muchas distribuciones "ligeras" (como Lubuntu) funcionan bien en equipos más antiguos con menos RAM.</p>
+    </div>
+
+    <div class="card" id="requisitosQuiz"></div>
+  </section>
+
+  <!-- SCENE 4: PREPARACIÓN PARA INSTALAR -->
+  <section class="scene" id="scene-4">
+    <div class="eyebrow">Nivel 4 · Preparación</div>
+    <h1 class="title">Antes de instalar: BIOS, USB y particiones</h1>
+    <p class="lead">Estos son los conceptos clave que vas a necesitar el día de la instalación física.</p>
+
+    <div class="card">
+      <div class="tag-notebook">📓 Para el cuaderno</div>
+      <ul style="color:var(--cream); line-height:1.9; font-size:14.5px; padding-left:20px; margin-bottom:0;">
+        <li><b>BIOS/UEFI:</b> es el programa que arranca antes que el sistema operativo. Se entra presionando una tecla al encender el equipo (comúnmente <span class="mono">F2</span>, <span class="mono">F10</span>, <span class="mono">F12</span>, <span class="mono">Supr</span> o <span class="mono">Esc</span>, según la marca). UEFI es la versión moderna del BIOS.</li>
+        <li><b>USB de arranque (booteable):</b> una memoria USB preparada con un programa como <b>Rufus</b> o <b>Balena Etcher</b> para que la computadora pueda arrancar desde ahí e instalar el sistema.</li>
+        <li><b>Sistemas de archivos:</b> <span class="mono">NTFS</span> (el que usa Windows), <span class="mono">exFAT</span>/<span class="mono">FAT32</span> (compatibles con casi cualquier dispositivo, buenos para USB), <span class="mono">ext4</span> (el que usa Linux).</li>
+        <li><b>Particiones:</b> divisiones dentro de un mismo disco duro. Un disco se puede formatear con estilo <span class="mono">MBR</span> (más antiguo) o <span class="mono">GPT</span> (moderno, necesario para UEFI).</li>
+        <li><b>Respaldo (backup):</b> antes de instalar cualquier sistema, siempre se copian los archivos importantes a otro lugar, porque instalar borra los datos del disco de destino.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="tag-interactive">🖱️ Ejercicio interactivo</div>
+      <p class="lead" style="margin-bottom:12px;">Ordena los pasos generales para instalar un sistema operativo, del primero al último.</p>
+      <ul class="order-list" id="orderList"></ul>
+      <div class="btn-row"><span></span><button class="btn" onclick="checkOrder()">✔ Verificar orden</button></div>
+      <div class="feedback" id="orderFb"></div>
+    </div>
+  </section>
+
+  <!-- SCENE 5: SIMULADOR DE INSTALACIÓN -->
+  <section class="scene" id="scene-5">
+    <div class="eyebrow">Nivel 5 · Simulacro</div>
+    <h1 class="title">Simulador de instalación</h1>
+    <p class="lead">Practica el proceso completo antes de hacerlo en un equipo real. Presta atención: algunas decisiones aquí sí importan.</p>
+    <div class="tag-interactive">🖱️ Ejercicio interactivo</div>
+    <div class="installer" id="installerBox"></div>
+    <div class="btn-row">
+      <span></span>
+      <button class="btn" id="lvl5Next" onclick="goScene(6)" disabled>Siguiente nivel →</button>
+    </div>
+  </section>
+
+  <!-- SCENE 6: CHECKLIST DÍA DE INSTALACIÓN -->
+  <section class="scene" id="scene-6">
+    <div class="eyebrow">Nivel 6 · Checklist final</div>
+    <h1 class="title">Antes del día de instalación física</h1>
+    <p class="lead">Marca todo lo que SÍ debes hacer o llevar antes de la actividad en clase.</p>
+    <div class="card">
+      <div class="tag-interactive">🖱️ Ejercicio interactivo</div>
+      <div id="checklistWrap"></div>
+      <div class="btn-row"><span></span><button class="btn" onclick="checkChecklist()">✔ Verificar</button></div>
+      <div class="feedback" id="checklistFb"></div>
+    </div>
+    <div class="btn-row">
+      <span></span>
+      <button class="btn" id="lvl6Next" onclick="goScene(7)" disabled>Ver mi resultado final →</button>
+    </div>
+  </section>
+
+  <!-- SCENE 7: FINAL -->
+  <section class="scene" id="scene-7">
+    <div class="eyebrow">Estación final</div>
+    <h1 class="title">¡Taller de Sistemas Operativos completado!</h1>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:64px;" id="finalAvatar">🎉</div>
+      <p id="finalName" style="font-size:20px; font-weight:700; margin:4px 0 18px;"></p>
+      <p class="mono" id="finalScore" style="font-size:16px; color:var(--muted); margin-bottom:18px;"></p>
+      <div class="badge" id="finalBadge">Técnico en entrenamiento</div>
+      <div class="btn-row" style="justify-content:center; margin-top:26px;">
+        <button class="btn" onclick="restartAll()">↺ Reiniciar taller</button>
+      </div>
+    </div>
+    <p class="lock-note">Ya estás listo(a) para el día de instalación física. Repasa cualquier nivel usando los puertos de arriba.</p>
+  </section>
+
+</main>
+
+<script>
+/* ======================================================================
+   ESTADO GENERAL / AVATAR / NAVEGACIÓN
+   ====================================================================== */
+const state = { avatarType:'humano', avatar:'🧑', name:'', scene:0, score:0, maxScore:0, _maxReached:0 };
+const AVATARS = {
+  humano:['🧑','👦','👧','🧔','👩','🧑‍🦱','👨‍🦳','🧑‍🎓','👨‍💻','👩‍💻','🧕','👨‍🦲','👩‍🦰','🧓','🤠','🥷','🧑‍🚀','🦸','🧙','🧑‍🔧','🕵️','👨‍🚀','🧑‍🎤','👨‍🏫'],
+  animal:['🦊','🐱','🦉','🐧','🐼','🦁','🐺','🐨','🐶','🐰','🐵','🐯','🐸','🐙','🦄','🦖','🐢','🦈','🐹','🦝','🐻','🦔','🐝','🦋']
+};
+function renderAvatarGrid(){
+  const grid=document.getElementById('avatarGrid'); grid.innerHTML='';
+  AVATARS[state.avatarType].forEach(em=>{
+    const d=document.createElement('div');
+    d.className='avatar-opt'+(em===state.avatar?' sel':'');
+    d.textContent=em;
+    d.onclick=()=>{ state.avatar=em; renderAvatarGrid(); };
+    grid.appendChild(d);
+  });
+}
+function setAvatarType(t){
+  state.avatarType=t; state.avatar=AVATARS[t][0];
+  document.getElementById('btnHumano').classList.toggle('sel', t==='humano');
+  document.getElementById('btnAnimal').classList.toggle('sel', t==='animal');
+  renderAvatarGrid();
+}
+function finishAvatar(){
+  const nm=document.getElementById('nameInput').value.trim();
+  if(!nm){ document.getElementById('avatarWarn').textContent='Escribe tu nombre para continuar 👆'; return; }
+  state.name=nm;
+  document.getElementById('avatarMini').textContent=state.avatar;
+  goScene(1);
+}
+const sceneNames=['Perfil','Funciones','Familias','Requisitos','Preparación','Simulador','Checklist','Final'];
+function buildRail(){
+  const rail=document.getElementById('rail'); rail.innerHTML='';
+  for(let i=0;i<8;i++){
+    const p=document.createElement('div'); p.className='port'; p.title=sceneNames[i]; p.textContent=i;
+    p.onclick=()=>{ if(i<=Math.max(state.scene,state._maxReached)) goScene(i); };
+    rail.appendChild(p);
+  }
+  updateRail();
+}
+function updateRail(){
+  document.querySelectorAll('.port').forEach((p,i)=>{
+    p.classList.toggle('now', i===state.scene);
+    p.classList.toggle('done', i<(state._maxReached||0) || (i===7 && state.scene===7));
+  });
+}
+function goScene(i){
+  state.scene=i; state._maxReached=Math.max(state._maxReached||0,i);
+  document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
+  document.getElementById('scene-'+i).classList.add('active');
+  updateRail();
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(i===7) renderFinal();
+}
+function updateScore(delta){ state.score+=delta; document.getElementById('scoreLabel').textContent=state.score+' pts'; }
+
+/* ======================================================================
+   MOTOR DE QUIZ GENÉRICO (opción múltiple)
+   ====================================================================== */
+function renderQuiz(containerId, dataset, nextSceneIndex, tag){
+  const container = document.getElementById(containerId);
+  let idx = 0, localScore = 0;
+  function shuffle(arr){ return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]); }
+  function render(){
+    if(idx >= dataset.length){
+      container.innerHTML = `
+        <div style="text-align:center; padding:10px 0;">
+          <h3 style="margin-top:0;">✅ Nivel completo</h3>
+          <p class="mono" style="color:var(--muted);">Resultado: ${localScore}/${dataset.length} correctas</p>
+          <button class="btn" onclick="goScene(${nextSceneIndex})">Continuar →</button>
+        </div>`;
+      return;
+    }
+    const q = dataset[idx];
+    const opts = shuffle(q.options);
+    container.innerHTML = `
+      <div class="tag-interactive">🖱️ Ejercicio interactivo</div>
+      <div class="q-progress">${tag} ${idx+1} / ${dataset.length}</div>
+      <div class="q-text">${q.clue}</div>
+      <div class="options" id="optsWrap"></div>
+      <div class="feedback" id="fb"></div>
+      <div class="btn-row"><span></span><button class="btn" id="nextBtn" style="display:none">Siguiente →</button></div>
+    `;
+    container.querySelector('#nextBtn').onclick = ()=>{ idx++; render(); };
+    const wrap = container.querySelector('#optsWrap');
+    opts.forEach(op=>{
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.innerHTML = op;
+      b.onclick = ()=>{
+        container.querySelectorAll('#optsWrap .opt').forEach(o=>o.classList.add('disabled'));
+        const fb = container.querySelector('#fb');
+        if(op === q.answer){
+          b.classList.add('correct'); localScore++; updateScore(1);
+          fb.className = 'feedback ok'; fb.textContent = '✔ ¡Correcto! ' + q.explain;
+        } else {
+          b.classList.add('wrong');
+          [...container.querySelectorAll('#optsWrap .opt')].find(o=>o.innerHTML===q.answer).classList.add('correct');
+          fb.className = 'feedback bad'; fb.textContent = '✘ Casi. ' + q.explain;
+        }
+        container.querySelector('#nextBtn').style.display = 'inline-flex';
+      };
+      wrap.appendChild(b);
+    });
+  }
+  render();
+  state.maxScore += dataset.length;
+}
+
+/* ======================================================================
+   DATOS DE LOS QUIZ
+   ====================================================================== */
+const funcionesQuizData = [
+  {clue:'Cuando abres tres programas a la vez y el equipo decide cuál usa el procesador en cada instante, está haciendo...', answer:'Gestión de procesos', options:['Gestión de procesos','Gestión de memoria','Gestión de archivos','Gestión de periféricos'], explain:'Repartir el uso del procesador entre los programas abiertos es la gestión de procesos.'},
+  {clue:'Cuando cierras un programa y la RAM que usaba queda libre para otro, el sistema operativo hizo...', answer:'Gestión de memoria', options:['Gestión de memoria','Gestión de procesos','Interfaz con el usuario','Seguridad y control de acceso'], explain:'Asignar y liberar espacio en la RAM es tarea de la gestión de memoria.'},
+  {clue:'Cuando conectas una impresora nueva y el sistema instala el controlador (driver) para reconocerla, es...', answer:'Gestión de periféricos', options:['Gestión de periféricos','Gestión de archivos','Gestión de procesos','Gestión de memoria'], explain:'Reconocer y controlar el hardware conectado (mouse, impresora, USB) es gestión de periféricos.'},
+  {clue:'Es la parte más importante del sistema operativo, la que traduce tus acciones en instrucciones para el hardware.', answer:'El núcleo (kernel)', options:['El núcleo (kernel)','El controlador (driver)','La interfaz gráfica (GUI)','La BIOS'], explain:'El kernel es el "corazón" del sistema operativo, siempre trabajando entre el hardware y los programas.'},
+  {clue:'Cuando el sistema te pide una contraseña para iniciar sesión y solo te deja ver tus propios archivos, es...', answer:'Seguridad y control de acceso', options:['Seguridad y control de acceso','Gestión de procesos','Interfaz con el usuario','Gestión de periféricos'], explain:'Controlar usuarios, contraseñas y permisos es la función de seguridad y control de acceso.'},
+];
+const familiasQuizData = [
+  {clue:'¿Cuál de estas familias de sistemas operativos es de código abierto y tiene distribuciones como Ubuntu, Debian y Fedora?', answer:'Linux', options:['Linux','Windows','macOS','iOS'], explain:'Linux es de código abierto; sus distintas variantes se llaman "distribuciones" o "distros".'},
+  {clue:'¿Cuál de estas familias solo puede instalarse oficialmente en computadoras fabricadas por la misma empresa?', answer:'macOS', options:['macOS','Windows','Linux','Android'], explain:'macOS es exclusivo del hardware de Apple (las Mac).'},
+  {clue:'¿Qué sistema operativo móvil está basado en el núcleo de Linux y es usado por múltiples marcas de celulares?', answer:'Android', options:['Android','iOS','Windows','macOS'], explain:'Android usa el núcleo de Linux y es de código abierto, por eso lo usan tantas marcas distintas.'},
+  {clue:'¿Cuál es la familia de sistemas operativos más usada en computadoras de escritorio en general, y requiere una licencia de pago?', answer:'Windows', options:['Windows','Linux','macOS','Android'], explain:'Windows domina el mercado de escritorio y es un sistema privativo (con licencia).'},
+];
+const requisitosQuizData = [
+  {clue:'Una computadora tiene 2 GB de RAM, procesador de 1 núcleo y no tiene chip TPM. ¿Qué sistema de los tres vistos podría instalar?', answer:'Windows 10', options:['Windows 10','Windows 11','Ubuntu Linux','Ninguno de los tres'], explain:'Windows 10 acepta hasta 2 GB de RAM (64 bits) y no exige TPM; Windows 11 y Ubuntu piden más RAM y hardware más moderno.'},
+  {clue:'Una computadora tiene 4 GB de RAM, procesador de 2 núcleos a 2 GHz, pero no tiene TPM 2.0 ni Arranque Seguro. ¿Qué pasaría si intentas instalar Windows 11?', answer:'No cumple los requisitos oficiales, aunque el resto del hardware sí alcance', options:['No cumple los requisitos oficiales, aunque el resto del hardware sí alcance','Se instalaría sin ningún problema','Solo funcionaría la versión de 32 bits','Necesitaría menos RAM de la que tiene'], explain:'Windows 11 exige TPM 2.0 y Arranque Seguro como requisitos obligatorios, sin importar que el resto del hardware sea suficiente.'},
+  {clue:'¿Cuánto espacio libre en disco necesitas como mínimo para instalar Ubuntu Desktop (instalación normal, no mínima)?', answer:'25 GB', options:['25 GB','64 GB','8.6 GB','100 GB'], explain:'Ubuntu Desktop pide 25 GB para una instalación normal (8.6 GB es solo para la instalación mínima).'},
+  {clue:'¿Cuál de estos NO es un requisito obligatorio de Windows 11?', answer:'Tarjeta de video dedicada de alto rendimiento', options:['Tarjeta de video dedicada de alto rendimiento','TPM versión 2.0','UEFI con Arranque Seguro','4 GB de RAM'], explain:'Windows 11 solo exige compatibilidad con DirectX 12, no una tarjeta de video dedicada de alto rendimiento.'},
+];
+
+/* ======================================================================
+   NIVEL 4: ORDENAR PASOS DE INSTALACIÓN
+   ====================================================================== */
+const correctOrder = [
+  'Respaldar los datos importantes que ya estén en el equipo',
+  'Verificar que el equipo cumple los requisitos mínimos',
+  'Descargar la imagen ISO oficial del sistema operativo',
+  'Crear el USB de arranque (booteable) con esa imagen',
+  'Configurar el BIOS/UEFI para arrancar desde el USB',
+  'Elegir y formatear la partición donde se instalará el sistema',
+  'Instalar el sistema operativo siguiendo el asistente',
+  'Configurar el sistema (usuario, red, actualizaciones) al terminar'
+];
+let currentOrder = [];
+function renderOrderList(){
+  if(currentOrder.length===0){
+    currentOrder = [...correctOrder].sort(()=>Math.random()-0.5);
+  }
+  const ul = document.getElementById('orderList');
+  ul.innerHTML = '';
+  currentOrder.forEach((item, i)=>{
+    const li = document.createElement('li');
+    li.className='order-item';
+    li.innerHTML = `<span class="txt">${i+1}. ${item}</span>
+      <span class="arrows">
+        <button type="button" ${i===0?'disabled':''} data-dir="up" data-idx="${i}">▲</button>
+        <button type="button" ${i===currentOrder.length-1?'disabled':''} data-dir="down" data-idx="${i}">▼</button>
+      </span>`;
+    ul.appendChild(li);
+  });
+  ul.querySelectorAll('button').forEach(btn=>{
+    btn.onclick = ()=>{
+      const idx = parseInt(btn.dataset.idx,10);
+      const dir = btn.dataset.dir;
+      const swapWith = dir==='up' ? idx-1 : idx+1;
+      [currentOrder[idx], currentOrder[swapWith]] = [currentOrder[swapWith], currentOrder[idx]];
+      renderOrderList();
+    };
+  });
+}
+let orderDone = false;
+function checkOrder(){
+  const fb = document.getElementById('orderFb');
+  const ok = currentOrder.every((v,i)=>v===correctOrder[i]);
+  if(ok){
+    fb.className='feedback ok';
+    fb.textContent = '✔ ¡Ese es el orden correcto! Así se prepara e instala un sistema operativo de principio a fin.';
+    if(!orderDone){ orderDone=true; updateScore(3); }
+  } else {
+    fb.className='feedback bad';
+    fb.textContent = '✘ Todavía no es el orden correcto. Pista: primero se respalda la información, y hasta el final se configura el sistema ya instalado.';
+  }
+}
+
+/* ======================================================================
+   NIVEL 5: SIMULADOR DE INSTALACIÓN
+   ====================================================================== */
+const installer = { step:0, accepted:false, diskChoice:null, formatConfirmed:false, tz:null, user:'', pass:'', progress:0 };
+function renderInstaller(){
+  const box = document.getElementById('installerBox');
+  const s = installer.step;
+
+  if(s===0){
+    box.innerHTML = `
+      <div class="installer-top"><span>Instalación del sistema</span><span>Paso 1 de 8</span></div>
+      <div class="installer-body">
+        <h3>Selecciona el idioma de instalación</h3>
+        <div class="installer-opt sel">Español (Latinoamérica)</div>
+        <div class="installer-opt">English (US)</div>
+        <div class="installer-opt">Português (Brasil)</div>
+      </div>
+      <div class="installer-footer"><span></span><button class="btn small" onclick="installerNext()">Siguiente →</button></div>
+    `;
+  } else if(s===1){
+    box.innerHTML = `
+      <div class="installer-top"><span>Instalación del sistema</span><span>Paso 2 de 8</span></div>
+      <div class="installer-body">
+        <h3>Términos de licencia</h3>
+        <p style="font-size:13.5px; color:#4a5568; max-height:110px; overflow:auto; border:1px solid #cdd6e2; padding:10px; border-radius:8px;">
+          Al continuar, aceptas los términos de licencia de este sistema operativo. El uso del software está sujeto a las condiciones publicadas por el fabricante...
+        </p>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px;">
+          <input type="checkbox" id="acceptTerms" ${installer.accepted?'checked':''}> Acepto los términos de licencia
+        </label>
+      </div>
+      <div class="installer-footer">
+        <button class="btn small secondary" onclick="installerBack()">← Atrás</button>
+        <button class="btn small" id="acceptNextBtn" onclick="installerAcceptNext()" ${installer.accepted?'':'disabled'}>Siguiente →</button>
+      </div>
+    `;
+    document.getElementById('acceptTerms').onchange = (e)=>{
+      installer.accepted = e.target.checked;
+      document.getElementById('acceptNextBtn').disabled = !installer.accepted;
+    };
+  } else if(s===2){
+    box.innerHTML = `
+      <div class="installer-top"><span>Instalación del sistema</span><span>Paso 3 de 8</span></div>
+      <div class="installer-body">
+        <h3>Tipo de instalación</h3>
+        <div class="installer-opt" data-v="actualizar">Actualizar: conserva archivos y programas actuales</div>
+        <div class="installer-opt" data-v="limpia">Personalizada: instalar solo el sistema operativo (avanzado)</div>
+      </div>
+      <div class="installer-footer">
+        <button class="btn small secondary" onclick="installerBack()">← Atrás</button>
+        <button class="btn small" id="tipoNextBtn" disabled>Siguiente →</button>
+      </div>
+      <div class="installer-feedback" id="tipoFb" style="display:none; margin:0 18px 14px;"></div>
+    `;
+    box.querySelectorAll('.installer-opt').forEach(opt=>{
+      opt.onclick = ()=>{
+        box.querySelectorAll('.installer-opt').forEach(o=>o.classList.remove('sel'));
+        opt.classList.add('sel');
+        const fb = document.getElementById('tipoFb');
+        if(opt.dataset.v === 'limpia'){
+          fb.style.display='block'; fb.className='installer-feedback ok';
+          fb.textContent = 'Correcto: en un equipo del laboratorio para esta práctica, se hace una instalación limpia.';
+          document.getElementById('tipoNextBtn').disabled = false;
+          document.getElementById('tipoNextBtn').onclick = ()=>installerNext();
+        } else {
+          fb.style.display='block'; fb.className='installer-feedback bad';
+          fb.textContent = '"Actualizar" solo tiene sentido si ya existe una versión compatible instalada. Para esta práctica, selecciona la instalación personalizada/limpia.';
+          document.getElementById('tipoNextBtn').disabled = true;
+        }
+      };
+    });
+  } else if(s===3){
+    box.innerHTML = `
+      <div class="installer-top"><span>Instalación del sistema</span><span>Paso 4 de 8</span></div>
+      <div class="installer-body">
+        <h3>¿Dónde quieres instalar el sistema?</h3>
+        <p style="font-size:13px; color:#4a5568; margin-top:-6px;">Elige con cuidado: instalar en el disco equivocado borra información.</p>
+        <div class="installer-opt danger" data-v="usb">Disco 1 — Unidad USB (8 GB) — este es tu medio de instalación</div>
+        <div class="installer-opt danger" data-v="datos">Disco 0, Partición 1 — "Datos del usuario anterior" (100 GB, contiene archivos)</div>
+        <div class="installer-opt" data-v="vacio">Disco 0 — Espacio no asignado (100 GB)</div>
+      </div>
+      <div class="installer-footer">
+        <button class="btn small secondary" onclick="installerBack()">← Atrás</button>
+        <button class="btn small" id="diskNextBtn" disabled>Siguiente →</button>
+      </div>
+      <div class="installer-feedback" id="diskFb" style="display:none; margin:0 18px 14px;"></div>
+    `;
+    box.querySelectorAll('.installer-opt').forEach(opt=>{
+      opt.onclick = ()=>{
+        box.querySelectorAll('.installer-opt').forEach(o=>o.classList.remove('sel'));
+        opt.classList.add('sel');
+        const fb = document.getElementById('diskFb');
+        if(opt.dataset.v === 'vacio'){
+          fb.style.display='block'; fb.className='installer-feedback ok';
+          fb.textContent = 'Correcto: ese espacio está vacío, así que es seguro instalar ahí sin borrar nada importante.';
+          document.getElementById('diskNextBtn').disabled = false;
+          document.getElementById('diskNextBtn').onclick = ()=>installerNext();
+        } else if(opt.dataset.v === 'usb'){
+          fb.style.display='block'; fb.className='installer-feedback bad';
+          fb.textContent = 'Ese es tu propio medio de instalación (el USB desde el que estás arrancando). Nunca lo formatees ni instales ahí.';
+          document.getElementById('diskNextBtn').disabled = true;
+        } else {
+          fb.style.display='block'; fb.className='installer-feedback bad';
+          fb.textContent = 'Esa partición ya tiene archivos de otra persona. Instalar ahí los borraría por accidente — siempre confirma antes con quien usaba el equipo.';
+          document.getElementById('diskNextBtn').disabled = true;
+        }
+      };
+    });
+  } else if(s===4){
+    box.innerHTML = `
+      <div class="installer-top"><span>Instalación del sistema</span><span>Paso 5 de 8</span></div>
+      <div class="installer-body">
+        <h3>⚠ Confirmar formateo</h3>
+        <p style="font-size:14px; color:#4a5568;">Se formateará el espacio no asignado del Disco 0 (100 GB) con el sistema de archivos del nuevo sistema operativo. Esta acción no se puede deshacer. ¿Deseas continuar?</p>
+        <div class="installer-opt" data-v="si">Sí, formatear y continuar</div>
+        <div class="installer-opt" data-v="no">No, cancelar</div>
+      </div>
+      <div class="installer-footer">
+        <button class="btn small secondary" onclick="installerBack()">← Atrás</button>
+        <button class="btn small" id="formatNextBtn" disabled>Siguiente →</button>
+      </div>
+      <div class="installer-feedback" id="formatFb" style="display:none; margin:0 18px 14px;"></div>
+    `;
+    box.querySelectorAll('.installer-opt').forEach(opt=>{
+      opt.onclick = ()=>{
+        box.querySelectorAll('.installer-opt').forEach(o=>o.classList.remove('sel'));
+        opt.classList.add('sel');
+        const fb = document.getElementById('formatFb');
+        if(opt.dataset.v === 'si'){
+          fb.style.display='block'; fb.className='installer-feedback ok';
+          fb.textContent = 'Como confirmaste que era espacio vacío en el paso anterior, formatear aquí es seguro.';
+          document.getElementById('formatNextBtn').disabled = false;
+          document.getElementById('formatNextBtn').onclick = ()=>installerNext();
+        } else {
+          fb.style.display='block'; fb.className='installer-feedback bad';
+          fb.textContent = 'Si cancelas aquí, la instalación no puede continuar. En este caso sí es seguro continuar, porque el espacio estaba vacío.';
+          document.getElementById('formatNextBtn').disabled = true;
+        }
+      };
+    });
+  } else if(s===5){
+    box.innerHTML = `
+      <div class="installer-top"><span>Instalación del sistema</span><span>Paso 6 de 8</span></div>
+      <div class="installer-body">
+        <h3>Copiando e instalando archivos…</h3>
+        <div class="progressbar"><div class="progressbar-fill" id="progFill"></div></div>
+        <p class="mono" id="progText" style="font-size:13px; color:#4a5568;">0%</p>
+      </div>
+      <div class="installer-footer"><span style="color:#8a97a8; font-size:13px;">No apagues el equipo durante este proceso.</span><span></span></div>
+    `;
+    installer.progress = 0;
+    const fill = document.getElementById('progFill');
+    const text = document.getElementById('progText');
+    const timer = setInterval(()=>{
+      installer.progress += Math.floor(Math.random()*12)+5;
+      if(installer.progress >= 100){ installer.progress = 100; clearInterval(timer); setTimeout(()=>installerNext(), 500); }
+      fill.style.width = installer.progress+'%';
+      text.textContent = installer.progress+'%';
+    }, 350);
+  } else if(s===6){
+    box.innerHTML = `
+      <div class="installer-top"><span>Instalación del sistema</span><span>Paso 7 de 8</span></div>
+      <div class="installer-body">
+        <h3>Configuración regional y de usuario</h3>
+        <label style="font-size:13px; color:#4a5568;">Zona horaria</label>
+        <div class="installer-opt" data-v="gt">América/Guatemala (GMT-6)</div>
+        <div class="installer-opt" data-v="es">Europa/Madrid (GMT+1)</div>
+        <div class="installer-opt" data-v="ny">América/Nueva York (GMT-5)</div>
+        <label style="font-size:13px; color:#4a5568; display:block; margin-top:14px;">Nombre de usuario</label>
+        <input type="text" id="userInput" placeholder="ej. estudiante01" value="${installer.user}">
+        <label style="font-size:13px; color:#4a5568;">Contraseña</label>
+        <input type="password" id="passInput" placeholder="Crea una contraseña" value="${installer.pass}">
+      </div>
+      <div class="installer-footer">
+        <button class="btn small secondary" onclick="installerBack()">← Atrás</button>
+        <button class="btn small" id="userNextBtn" disabled>Siguiente →</button>
+      </div>
+    `;
+    function validate(){
+      const u = document.getElementById('userInput').value.trim();
+      const p = document.getElementById('passInput').value.trim();
+      installer.user = u; installer.pass = p;
+      document.getElementById('userNextBtn').disabled = !(installer.tz && u && p);
+    }
+    box.querySelectorAll('.installer-opt').forEach(opt=>{
+      opt.onclick = ()=>{
+        box.querySelectorAll('.installer-opt').forEach(o=>o.classList.remove('sel'));
+        opt.classList.add('sel');
+        installer.tz = opt.dataset.v;
+        validate();
+      };
+    });
+    document.getElementById('userInput').oninput = validate;
+    document.getElementById('passInput').oninput = validate;
+    document.getElementById('userNextBtn').onclick = ()=>installerNext();
+  } else if(s===7){
+    box.innerHTML = `
+      <div class="installer-top"><span>Instalación del sistema</span><span>Paso 8 de 8</span></div>
+      <div class="installer-body" style="text-align:center;">
+        <div style="font-size:48px;">✅</div>
+        <h3>¡Instalación completada!</h3>
+        <p style="font-size:14px; color:#4a5568;">Usuario <b>${installer.user || 'estudiante01'}</b> creado correctamente. El equipo está listo para reiniciar y usarse.</p>
+      </div>
+      <div class="installer-footer"><span></span><span></span></div>
+    `;
+    if(!state.installerDone){
+      state.installerDone = true;
+      updateScore(5);
+      document.getElementById('lvl5Next').disabled = false;
+      launchConfetti();
+    }
+  }
+}
+function installerNext(){ installer.step++; renderInstaller(); }
+function installerBack(){ if(installer.step>0){ installer.step--; renderInstaller(); } }
+function installerAcceptNext(){ if(installer.accepted) installerNext(); }
+
+/* ======================================================================
+   NIVEL 6: CHECKLIST FINAL (selección múltiple)
+   ====================================================================== */
+const checklistItems = [
+  {text:'Verificar que la computadora asignada cumple los requisitos mínimos del sistema a instalar', correct:true},
+  {text:'Respaldar cualquier dato importante que ya esté en el equipo', correct:true},
+  {text:'Tener la USB de arranque ya preparada y probada con anticipación', correct:true},
+  {text:'Traer el cuaderno con todo lo que se pidió copiar en este taller', correct:true},
+  {text:'Confirmar con el profesor(a) qué sistema operativo (y versión) le toca instalar a tu equipo', correct:true},
+  {text:'Formatear el disco antes de saber si el equipo cumple los requisitos', correct:false},
+  {text:'Improvisar la instalación sin repasar los pasos', correct:false},
+  {text:'Instalar el sistema en cualquier partición sin fijarse si tiene archivos', correct:false},
+];
+function renderChecklist(){
+  const wrap = document.getElementById('checklistWrap');
+  wrap.innerHTML = '';
+  checklistItems.forEach((item, i)=>{
+    const div = document.createElement('label');
+    div.className = 'check-item';
+    div.innerHTML = `<input type="checkbox" data-idx="${i}"><span>${item.text}</span>`;
+    wrap.appendChild(div);
+  });
+}
+function checkChecklist(){
+  const wrap = document.getElementById('checklistWrap');
+  const boxes = wrap.querySelectorAll('input[type=checkbox]');
+  let allOk = true;
+  boxes.forEach(b=>{
+    const idx = parseInt(b.dataset.idx,10);
+    const item = checklistItems[idx];
+    const parent = b.closest('.check-item');
+    parent.classList.remove('correct','wrong');
+    if(b.checked === item.correct){
+      parent.classList.add('correct');
+    } else {
+      parent.classList.add('wrong');
+      allOk = false;
+    }
+  });
+  const fb = document.getElementById('checklistFb');
+  if(allOk){
+    fb.className='feedback ok';
+    fb.textContent='✔ ¡Perfecto! Esa es exactamente la preparación que necesitas antes del día de instalación física.';
+    if(!state.checklistDone){ state.checklistDone=true; updateScore(3); }
+    document.getElementById('lvl6Next').disabled = false;
+  } else {
+    fb.className='feedback bad';
+    fb.textContent='✘ Revisa las marcadas en rojo: o te faltó marcar algo que sí debes hacer, o marcaste algo que NO se debe hacer.';
+  }
+}
+
+/* ======================================================================
+   FINAL / CONFETI / BOOTSTRAP
+   ====================================================================== */
+function launchConfetti(){
+  const holder=document.createElement('div'); holder.className='confetti'; document.body.appendChild(holder);
+  const colors=['#4DD8E8','#4F8EF7','#F0A030','#3FBF7F'];
+  for(let i=0;i<60;i++){
+    const s=document.createElement('span');
+    s.style.left=Math.random()*100+'vw';
+    s.style.background=colors[Math.floor(Math.random()*colors.length)];
+    s.style.animationDuration=(2+Math.random()*1.5)+'s';
+    s.style.animationDelay=(Math.random()*0.4)+'s';
+    holder.appendChild(s);
+  }
+  setTimeout(()=>holder.remove(), 3600);
+}
+function renderFinal(){
+  document.getElementById('finalAvatar').textContent = state.avatar;
+  document.getElementById('finalName').textContent = state.name + ', técnico(a) de sistemas en entrenamiento';
+  const pct = state.maxScore ? Math.round((state.score/state.maxScore)*100) : 0;
+  document.getElementById('finalScore').textContent = `Puntaje: ${state.score} / ${state.maxScore}  ·  ${pct}%`;
+  let badge = 'Técnico(a) en entrenamiento';
+  if(pct>=80) badge = '🏆 Listo(a) para instalar sistemas reales';
+  else if(pct>=50) badge = '🔧 Técnico(a) de sistemas Jr.';
+  document.getElementById('finalBadge').textContent = badge;
+  launchConfetti();
+}
+function restartAll(){
+  state.score=0; state.maxScore=0; state._maxReached=0; state.installerDone=false; state.checklistDone=false;
+  document.getElementById('scoreLabel').textContent='0 pts';
+  document.getElementById('nameInput').value='';
+  document.getElementById('lvl5Next').disabled = true;
+  document.getElementById('lvl6Next').disabled = true;
+  installer.step=0; installer.accepted=false; installer.diskChoice=null; installer.formatConfirmed=false; installer.tz=null; installer.user=''; installer.pass=''; installer.progress=0;
+  orderDone = false;
+  currentOrder = [];
+  buildEverything();
+  goScene(0);
+}
+function buildEverything(){
+  renderQuiz('funcionesQuiz', funcionesQuizData, 2, 'Pregunta');
+  renderQuiz('familiasQuiz', familiasQuizData, 3, 'Pregunta');
+  renderQuiz('requisitosQuiz', requisitosQuizData, 4, 'Pregunta');
+  renderOrderList();
+  state.maxScore += 3; // orden de pasos
+  renderInstaller();
+  state.maxScore += 5; // simulador
+  renderChecklist();
+  state.maxScore += 3; // checklist
+}
+setAvatarType('humano');
+buildRail();
+buildEverything();
+</script>
+</body>
+</html>
